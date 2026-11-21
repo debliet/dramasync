@@ -1,0 +1,342 @@
+
+/* ==================================
+   GLOBAL STYLES
+================================== */
+
+:root {
+    --primary-color: #25222C;
+    --secondary-color: #D19DF0;
+    --accent-color: #FFE07A;
+    --frame: #1C1A21;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--secondary-color);
+    font-family: Inter, sans-serif;
+}
+
+/* ==================================
+   APP CONTAINER
+================================== */
+
+.app {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    background-color: var(--primary-color);
+    overflow: hidden;
+}
+
+/* ==================================
+   WELCOME SCREEN
+================================== */
+
+.welcome-screen {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    background-color: var(--primary-color);
+
+    opacity: 1;
+    visibility: visible;
+
+    transition:
+        opacity 0.45s ease,
+        visibility 0.45s;
+}
+
+.app.show-login .welcome-screen {
+    opacity: 0;
+    visibility: hidden;
+}
+
+
+.welcome-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* ==================================
+   WELCOME BUTTON
+================================== */
+
+.welcome-button {
+    position: absolute;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    width: 56px;
+    height: 56px;
+
+    border: none;
+    border-radius: 50%;
+
+    background-color: var(--secondary-color);
+    color: var(--primary-color);
+
+    font-size: 28px;
+    cursor: pointer;
+
+    transition: background-color 0.2s ease;
+}
+
+.welcome-button:hover {
+    background-color: var(--accent-color);
+}
+
+.welcome-button:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 3px;
+}
+
+/* ==================================
+   LOGIN SCREEN
+================================== */
+
+.login-screen {
+    position: absolute;
+    inset: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    background-color: var(--primary-color);
+
+    overflow-y: auto;
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transform: translateY(12px);
+
+    transition:
+        opacity 0.45s ease,
+        transform 0.45s ease,
+        visibility 0.45s;
+}
+
+.app.show-login .login-screen {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+
+    transform: translateY(0);
+}
+
+/* ==================================
+   LOGIN HEADER
+================================== */
+
+.login-header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    flex-shrink: 0;
+
+    width: 100%;
+    height: 28%;
+    min-height: 170px;
+    max-height: 245px;
+
+    padding: 30px 12px 10px;
+}
+
+.login-logo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* ==================================
+   LOGIN FORM
+================================== */
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    padding: 0 20px 32px;
+}
+
+.login-form label {
+    margin-top: 10px;
+
+    color: #FFFFFF;
+    font-size: 14px;
+}
+
+.login-form input {
+    width: 100%;
+    min-height: 46px;
+
+    padding: 12px 16px;
+
+    border: none;
+    border-radius: 24px;
+
+    background-color: #D9D9D9;
+    color: var(--primary-color);
+
+    font: inherit;
+    font-size: 16px;
+}
+
+.login-form input:focus-visible {
+    outline: 3px solid var(--secondary-color);
+    outline-offset: 3px;
+}
+
+/* ==================================
+   LOGIN LINKS
+================================== */
+
+.login-link {
+    align-self: flex-end;
+
+    min-height: 32px;
+    padding: 4px 0;
+
+    border: none;
+    background: transparent;
+
+    color: #FFFFFF;
+    font-size: 13px;
+    text-decoration: underline;
+
+    cursor: pointer;
+}
+
+.login-link-center {
+    align-self: center;
+}
+
+/* ==================================
+   LOGIN BUTTON
+================================== */
+
+.login-submit {
+    min-height: 46px;
+    margin-top: 12px;
+
+    border: none;
+    border-radius: 24px;
+
+    background-color: var(--secondary-color);
+    color: var(--primary-color);
+
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+
+    cursor: pointer;
+}
+
+.login-submit:hover {
+    background-color: var(--accent-color);
+}
+
+.login-feedback {
+    margin: 0;
+
+    color: var(--accent-color);
+    font-size: 13px;
+    text-align: center;
+    line-height: 1.5;
+}
+
+/* ==================================
+   ACCESSIBILITY
+================================== */
+
+.sr-only {
+    position: absolute;
+
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .welcome-screen,
+    .login-screen {
+        transition: none;
+    }
+}
+
+/* ==================================
+   DESKTOP - PHONE FRAME
+================================== */
+
+@media (min-width: 600px) {
+
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 24px;
+    }
+
+    .app {
+        width: 390px;
+        height: min(800px, calc(100dvh - 48px));
+
+        border: 8px solid var(--frame);
+        border-radius: 40px;
+
+        box-shadow: 0 20px 50px rgb(0 0 0 / 20%);
+    }
+
+    .app::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+
+        width: 110px;
+        height: 22px;
+
+        border-radius: 0 0 16px 16px;
+        background-color: var(--frame);
+
+        z-index: 1;
+        pointer-events: none;
+    }
+}
+
+/* ==================================
+   MOBILE
+================================== */
+
+@media (max-width: 599px) {
+
+    .welcome-button {
+        bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+}

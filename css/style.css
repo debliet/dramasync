@@ -662,6 +662,81 @@ svg {
     font-weight: 700;
 }
 
+
+
+/* ==================================
+   HOME - SEARCH RESULTS
+================================== */
+
+.search-results {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.search-results[hidden],
+.empty-state[hidden] {
+    display: none;
+}
+
+.search-result {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 16px;
+    background-color: var(--fields);
+}
+
+.search-result img {
+    width: 66px;
+    height: 99px;
+    flex-shrink: 0;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.search-result-info {
+    min-width: 0;
+    color: white;
+}
+
+.search-result-info h2 {
+    margin: 0 0 8px;
+    font-size: 14px;
+}
+
+.search-result-info p {
+    margin: 0;
+    color: var(--placeholder);
+    font-size: 12px;
+}
+
+.search-feedback {
+    color: var(--placeholder);
+    font-size: 13px;
+}
+
+
+
+/* HOME - ADD BUTTON */
+
+.search-result-info .series-button:disabled {
+    opacity: 0.65;
+    cursor: default;
+}
+
+/* LIBRARY - EMPTY MESSAGE */
+
+.library-empty {
+    padding: 16px 0;
+    color: var(--placeholder);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+
+
 @media (min-width: 600px) {
     body {
         display: flex;

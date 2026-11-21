@@ -1,0 +1,103 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>DramaSync</title>
+
+    <link rel="stylesheet" href="css/welcome.css">
+    <script src="js/welcome.js" defer></script>
+</head>
+
+<body>
+
+    <main class="app">
+
+        <!-- Welcome Screen -->
+        <section class="welcome-screen" id="welcome">
+
+            <img
+                src="images/Initial Screen.gif"
+                alt="DramaSync"
+                class="welcome-image"
+            >
+
+            <button
+                type="button"
+                class="welcome-button"
+                id="welcome-button"
+                aria-label="Continue to login"
+            >
+                <span aria-hidden="true">↓</span>
+            </button>
+
+        </section>
+
+        <!-- Login Screen -->
+        <section class="login-screen" id="login" inert>
+
+            <h1 id="login-title" class="sr-only" tabindex="-1">
+                Log in to DramaSync
+            </h1>
+
+            <div class="login-header">
+                <img
+                    src="images/"
+                    alt="DramaSync"
+                    class="login-logo"
+                >
+            </div>
+
+            <form class="login-form" id="login-form">
+
+                <label for="login-email">Email</label>
+                <input
+                    type="email"
+                    id="login-email"
+                    name="email"
+                    autocomplete="email"
+                    required
+                >
+
+                <label for="login-password">Password</label>
+                <input
+                    type="password"
+                    id="login-password"
+                    name="password"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <button
+                    type="button"
+                    class="login-link"
+                    id="forgot-password"
+                >
+                    Forgot your password?
+                </button>
+
+                <button
+                    type="button"
+                    class="login-link login-link-center"
+                    id="create-account"
+                >
+                    Create account
+                </button>
+
+                <button type="submit" class="login-submit">
+                    Log in
+                </button>
+
+                <p class="login-feedback" id="login-feedback" role="status"></p>
+
+            </form>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
