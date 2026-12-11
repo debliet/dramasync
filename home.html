@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +7,23 @@
     <title>DramaSync — Início</title>
 
     <link rel="stylesheet" href="css/style.css">
+
+    <!-- Hide page until authentication is checked -->
+    <style>
+        html:not(.auth-ready) body {
+            visibility: hidden;
+        }
+    </style>
+
+    <!-- Supabase -->
+    <script
+        src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+        defer
+    ></script>
+
+    <script src="js/supabase-client.js" defer></script>
+    <script src="js/auth-guard.js" defer></script>
+
     <script src="js/home.js" defer></script>
 </head>
 
@@ -52,7 +69,7 @@
 
                 <section
                     id="search-results"
-                    aria-label="Search results"
+                    aria-label="Resultados da busca"
                     hidden
                 ></section>
 

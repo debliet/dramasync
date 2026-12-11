@@ -12,6 +12,12 @@ const emptyState = document.querySelector(".empty-state");
 const API_URL =
     "https://dramasync-api.lais-deboranasc.workers.dev/search";
 
+const supabaseClient = window.supabaseClient;
+
+/* ==================================
+   SEARCH SERIES
+================================== */
+
 searchForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -27,33 +33,66 @@ searchForm.addEventListener("submit", async (event) => {
     }
 
     emptyState.hidden = true;
-    searchFeedback.textContent = "Searching...";
+    searchFeedback.textContent = "Buscando...";
 
     try {
+        // Get authenticated user
+        const {
+            data: { user },
+            error: authError
+        } = await supabaseClient.auth.getUser();
+
+        if (authError || !user) {
+            window.location.replace("index.html");
+            return;
+        }
+
+        // Search series in TMDB
         const response = await fetch(
             `${API_URL}?query=${encodeURIComponent(query)}`
         );
 
         if (!response.ok) {
-            throw new Error("Search failed");
+            throw new Error("Falha ao buscar séries.");
         }
 
         const data = await response.json();
         const shows = data.results || [];
 
         if (shows.length === 0) {
-            searchFeedback.textContent = "No series found.";
+            searchFeedback.textContent =
+                "Nenhuma série encontrada.";
             return;
         }
 
+        // Get user's saved series from Supabase
+        const {
+            data: savedSeries,
+            error: libraryError
+        } = await supabaseClient
+            .from("library_items")
+            .select("tmdb_id")
+            .eq("user_id", user.id);
+
+        if (libraryError) {
+            throw libraryError;
+        }
+
+        const savedIds = new Set(
+            (savedSeries || []).map((item) => item.tmdb_id)
+        );
+
+        // Render search results
         shows.forEach((show) => {
+            const tmdbId = Number(show.id);
+
             const card = document.createElement("article");
             card.className = "search-result";
 
             if (show.poster) {
                 const poster = document.createElement("img");
                 poster.src = show.poster;
-                poster.alt = `Poster of ${show.title}`;
+                poster.alt = `Pôster de ${show.title}`;
                 poster.loading = "lazy";
 
                 card.appendChild(poster);
@@ -66,20 +105,20 @@ searchForm.addEventListener("submit", async (event) => {
             title.textContent = show.title;
 
             const year = document.createElement("p");
-            year.textContent = show.year || "Unknown year";
+            year.textContent = show.year || "Ano desconhecido";
 
             info.append(title, year);
 
+            /* ==================================
+               ADD TO LIBRARY
+            ================================== */
 
-            // Add to Library button
             const addButton = document.createElement("button");
 
             addButton.type = "button";
             addButton.className = "series-button";
 
-            const alreadyAdded = getSavedSeries().some(
-                (item) => item.id === show.id
-            );
+            const alreadyAdded = savedIds.has(tmdbId);
 
             addButton.textContent = alreadyAdded
                 ? "Adicionada ✓"
@@ -87,37 +126,48 @@ searchForm.addEventListener("submit", async (event) => {
 
             addButton.disabled = alreadyAdded;
 
-            addButton.addEventListener("click", () => {
+            addButton.addEventListener("click", async () => {
+                addButton.disabled = true;
+                addButton.textContent = "Adicionando...";
+
                 try {
-                    const savedSeries = getSavedSeries();
-
-                    const exists = savedSeries.some(
-                        (item) => item.id === show.id
-                    );
-
-                    if (!exists) {
-                        savedSeries.push({
-                            id: show.id,
+                    const { error } = await supabaseClient
+                        .from("library_items")
+                        .insert({
+                            user_id: user.id,
+                            tmdb_id: tmdbId,
                             title: show.title,
-                            year: show.year,
-                            poster: show.poster,
+                            poster_url: show.poster || null,
                             status: "watching"
                         });
 
-                        localStorage.setItem(
-                            LIBRARY_KEY,
-                            JSON.stringify(savedSeries)
-                        );
+                    if (error) {
+                        // Series already exists in this library
+                        if (error.code === "23505") {
+                            savedIds.add(tmdbId);
+
+                            addButton.textContent = "Adicionada ✓";
+
+                            searchFeedback.textContent =
+                                "Esta série já está na sua biblioteca.";
+                            return;
+                        }
+
+                        throw error;
                     }
 
+                    savedIds.add(tmdbId);
+
                     addButton.textContent = "Adicionada ✓";
-                    addButton.disabled = true;
 
                     searchFeedback.textContent =
                         `${show.title} foi adicionada à biblioteca!`;
 
                 } catch (error) {
-                    console.error(error);
+                    console.error("Library error:", error);
+
+                    addButton.textContent = "+ Adicionar";
+                    addButton.disabled = false;
 
                     searchFeedback.textContent =
                         "Não foi possível salvar a série.";
@@ -125,10 +175,7 @@ searchForm.addEventListener("submit", async (event) => {
             });
 
             info.appendChild(addButton);
-
-
             card.appendChild(info);
-
             searchResults.appendChild(card);
         });
 
@@ -136,25 +183,9 @@ searchForm.addEventListener("submit", async (event) => {
         searchFeedback.textContent = "";
 
     } catch (error) {
-        console.error(error);
+        console.error("Search error:", error);
 
         searchFeedback.textContent =
-            "Unable to search. Please try again.";
+            "Não foi possível realizar a busca. Tente novamente.";
     }
 });
-
-
-const LIBRARY_KEY = "dramasync-library";
-
-// Get saved series from localStorage
-function getSavedSeries() {
-    try {
-        const data = JSON.parse(
-            localStorage.getItem(LIBRARY_KEY) || "[]"
-        );
-
-        return Array.isArray(data) ? data : [];
-    } catch {
-        return [];
-    }
-}

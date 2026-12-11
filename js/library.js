@@ -1,8 +1,14 @@
+
+/* ==================================
+   LIBRARY TABS
+================================== */
+
 const tabs = [...document.querySelectorAll(".library-tab")];
 
 function selectTab(selectedTab) {
     tabs.forEach((tab) => {
         const isSelected = tab === selectedTab;
+
         const panel = document.getElementById(
             tab.getAttribute("aria-controls")
         );
@@ -25,55 +31,62 @@ tabs.forEach((tab, index) => {
             case "ArrowRight":
                 nextIndex = (index + 1) % tabs.length;
                 break;
+
             case "ArrowLeft":
                 nextIndex = (index - 1 + tabs.length) % tabs.length;
                 break;
+
             case "Home":
                 nextIndex = 0;
                 break;
+
             case "End":
                 nextIndex = tabs.length - 1;
                 break;
+
             default:
                 return;
         }
 
         event.preventDefault();
+
         selectTab(tabs[nextIndex]);
         tabs[nextIndex].focus();
     });
 });
 
+/* ==================================
+   SUPABASE LIBRARY
+================================== */
 
-/* SAVED SERIES */
+const libraryClient = window.supabaseClient;
 
-const LIBRARY_KEY = "dramasync-library";
+const watchingList = document.querySelector("#watching-list");
+const completedList = document.querySelector("#completed-list");
 
-function getSavedSeries() {
-    try {
-        const data = JSON.parse(
-            localStorage.getItem(LIBRARY_KEY) || "[]"
-        );
+let libraryItems = [];
+let currentUserId = null;
 
-        return Array.isArray(data) ? data : [];
-    } catch {
-        return [];
-    }
-}
-
-/* SERIES DETAILS FROM TMDB */
+/* ==================================
+   SERIES DETAILS FROM TMDB
+================================== */
 
 const SERIES_API_URL =
     "https://dramasync-api.lais-deboranasc.workers.dev/tv";
 
+/* ==================================
+   SERIES DETAILS AND PROGRESS
+================================== */
+
 async function loadSeriesDetails(show, detailsElement) {
     try {
+        // Get series details from TMDB
         const response = await fetch(
-            `${SERIES_API_URL}/${show.id}`
+            `${SERIES_API_URL}/${show.tmdb_id}`
         );
 
         if (!response.ok) {
-            throw new Error("Unable to load series details");
+            throw new Error("Falha ao carregar detalhes.");
         }
 
         const data = await response.json();
@@ -81,10 +94,26 @@ async function loadSeriesDetails(show, detailsElement) {
         const seasons = data.totalSeasons;
         const episodes = data.totalEpisodes;
 
-        if (!Number.isInteger(seasons) ||
-            !Number.isInteger(episodes)) {
-            throw new Error("Invalid series details");
+        if (
+            !Number.isInteger(seasons) ||
+            !Number.isInteger(episodes)
+        ) {
+            throw new Error("Detalhes inválidos.");
         }
+
+        // Count watched episodes in Supabase
+        const { count, error } = await libraryClient
+            .from("watched_episodes")
+            .select("*", {
+                count: "exact",
+                head: true
+            })
+            .eq("user_id", currentUserId)
+            .eq("tmdb_id", show.tmdb_id);
+
+        if (error) throw error;
+
+        const watched = count ?? 0;
 
         const seasonLabel =
             seasons === 1 ? "temporada" : "temporadas";
@@ -93,21 +122,78 @@ async function loadSeriesDetails(show, detailsElement) {
             episodes === 1 ? "episódio" : "episódios";
 
         detailsElement.textContent =
-            `${seasons} ${seasonLabel} · ${episodes} ${episodeLabel} · Progresso não registrado`;
+            `${seasons} ${seasonLabel} · ` +
+            `${episodes} ${episodeLabel} · ` +
+            `${watched}/${episodes} assistidos`;
 
     } catch (error) {
         console.error("Error loading series details:", error);
 
         detailsElement.textContent =
-            "Detalhes indisponíveis · Progresso não registrado";
+            "Detalhes ou progresso indisponíveis";
     }
 }
+
+/* ==================================
+   REMOVE SERIES
+================================== */
+
+async function removeSeries(show, removeButton) {
+    const confirmed = window.confirm(
+        `Remover "${show.title}" da sua biblioteca?\n\n` +
+        "Os episódios assistidos e comentários associados " +
+        "no banco também serão excluídos."
+    );
+
+    if (!confirmed) return;
+
+    removeButton.disabled = true;
+    removeButton.textContent = "Removendo...";
+
+    try {
+        const { data, error } = await libraryClient
+            .from("library_items")
+            .delete()
+            .eq("id", show.id)
+            .eq("user_id", currentUserId)
+            .select("id");
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+            throw new Error(
+                "A série não foi encontrada na sua biblioteca."
+            );
+        }
+
+        libraryItems = libraryItems.filter(
+            (item) => item.id !== show.id
+        );
+
+        renderLibrary();
+
+    } catch (error) {
+        console.error("Remove series error:", error);
+
+        removeButton.disabled = false;
+        removeButton.textContent = "Remover";
+
+        window.alert(
+            "Não foi possível remover a série. Tente novamente."
+        );
+    }
+}
+
+/* ==================================
+   RENDER SERIES
+================================== */
 
 function renderSeries(list, shows, emptyMessage) {
     list.replaceChildren();
 
     if (shows.length === 0) {
         const message = document.createElement("li");
+
         message.className = "library-empty";
         message.textContent = emptyMessage;
 
@@ -121,11 +207,11 @@ function renderSeries(list, shows, emptyMessage) {
         const card = document.createElement("article");
         card.className = "series-card";
 
-        if (show.poster) {
+        if (show.poster_url) {
             const poster = document.createElement("img");
 
             poster.className = "series-poster";
-            poster.src = show.poster;
+            poster.src = show.poster_url;
             poster.alt = `Pôster de ${show.title}`;
             poster.loading = "lazy";
 
@@ -141,22 +227,38 @@ function renderSeries(list, shows, emptyMessage) {
 
         const details = document.createElement("p");
         details.className = "series-detail";
+        details.textContent = "Carregando detalhes...";
 
-        details.textContent = show.year
-            ? `Estreia: ${show.year} · Progresso não registrado`
-            : "Progresso não registrado";
+        /* EPISODES LINK */
 
-        
         const detailsLink = document.createElement("a");
 
         detailsLink.href =
-            `series-details.html?id=${encodeURIComponent(show.id)}`;
+            `series-details.html?id=${encodeURIComponent(show.tmdb_id)}`;
 
-        detailsLink.className = "series-button series-details-link";
+        detailsLink.className =
+            "series-button series-details-link";
+
         detailsLink.textContent = "Ver episódios";
 
-        info.append(title, details, detailsLink);
+        /* REMOVE BUTTON */
 
+        const removeButton = document.createElement("button");
+
+        removeButton.type = "button";
+        removeButton.className = "series-remove-button";
+        removeButton.textContent = "Remover";
+
+        removeButton.addEventListener("click", () => {
+            removeSeries(show, removeButton);
+        });
+
+        const actions = document.createElement("div");
+        actions.className = "series-actions";
+
+        actions.append(detailsLink, removeButton);
+
+        info.append(title, details, actions);
         card.appendChild(info);
 
         item.appendChild(card);
@@ -166,17 +268,78 @@ function renderSeries(list, shows, emptyMessage) {
     });
 }
 
-const savedSeries = getSavedSeries();
+/* ==================================
+   RENDER LIBRARY
+================================== */
 
-renderSeries(
-    document.querySelector("#watching-list"),
-    savedSeries.filter((show) => show.status === "watching"),
-    "Você ainda não adicionou nenhuma série."
-);
+function renderLibrary() {
+    renderSeries(
+        watchingList,
+        libraryItems.filter(
+            (show) => show.status === "watching"
+        ),
+        "Você ainda não adicionou nenhuma série."
+    );
 
-renderSeries(
-    document.querySelector("#completed-list"),
-    savedSeries.filter((show) => show.status === "completed"),
-    "Nenhuma série concluída ainda."
-);
+    renderSeries(
+        completedList,
+        libraryItems.filter(
+            (show) => show.status === "completed"
+        ),
+        "Nenhuma série concluída ainda."
+    );
+}
 
+/* ==================================
+   LOAD LIBRARY FROM SUPABASE
+================================== */
+
+async function loadLibrary() {
+    watchingList.textContent = "Carregando suas séries...";
+    completedList.textContent = "Carregando suas séries...";
+
+    try {
+        if (!libraryClient) {
+            throw new Error("Supabase não está disponível.");
+        }
+
+        const {
+            data: { user },
+            error: authError
+        } = await libraryClient.auth.getUser();
+
+        if (authError || !user) {
+            window.location.replace("index.html");
+            return;
+        }
+
+        currentUserId = user.id;
+
+        const { data, error } = await libraryClient
+            .from("library_items")
+            .select("id, tmdb_id, title, poster_url, status")
+            .eq("user_id", currentUserId)
+            .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        libraryItems = data || [];
+
+        renderLibrary();
+
+    } catch (error) {
+        console.error("Load library error:", error);
+
+        const message =
+            "Não foi possível carregar suas séries.";
+
+        watchingList.textContent = message;
+        completedList.textContent = message;
+    }
+}
+
+/* ==================================
+   INITIALIZE
+================================== */
+
+loadLibrary();

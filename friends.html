@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +7,22 @@
     <title>DramaSync — Amigos</title>
 
     <link rel="stylesheet" href="css/style.css">
+
+    <!-- Hide page until authentication is checked -->
+    <style>
+        html:not(.auth-ready) body {
+            visibility: hidden;
+        }
+    </style>
+
+    <!-- Supabase -->
+    <script
+        src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+        defer
+    ></script>
+
+    <script src="js/supabase-client.js" defer></script>
+    <script src="js/auth-guard.js" defer></script>
 
     <script src="js/friends.js" defer></script>
 </head>
@@ -68,27 +84,70 @@
                     </button>
                 </div>
 
+
+                <!-- MY FRIENDS -->
                 <section
                     id="my-friends-panel"
                     role="tabpanel"
                     aria-labelledby="my-friends-tab"
                 >
-                    <ul class="friends-list">
-                        <li class="friend-item">
-                            <div class="friend-avatar" aria-hidden="true">C</div>
-                            <span class="friend-name">Cake</span>
-                        </li>
+                    <ul class="friends-list" id="friends-list"></ul>
 
-                        <li class="friend-item">
-                            <div class="friend-avatar" aria-hidden="true">G</div>
-                            <span class="friend-name">Gamora</span>
-                        </li>
+                    <p
+                        class="friends-message"
+                        id="friends-feedback"
+                        role="status"
+                    ></p>
+                </section>
 
-                        <li class="friend-item">
-                            <div class="friend-avatar" aria-hidden="true">T</div>
-                            <span class="friend-name">Tauriel</span>
-                        </li>
-                    </ul>
+                <!-- FRIEND REQUESTS -->
+                <section
+                    id="requests-panel"
+                    role="tabpanel"
+                    aria-labelledby="requests-tab"
+                    hidden
+                >
+                    <ul class="friends-list" id="requests-list"></ul>
+
+                    <p
+                        class="friends-message"
+                        id="requests-feedback"
+                        role="status"
+                    ></p>
+                </section>
+
+                <!-- FIND FRIENDS -->
+                <section
+                    id="find-friends-panel"
+                    role="tabpanel"
+                    aria-labelledby="find-friends-tab"
+                    hidden
+                >
+                    <label
+                        class="friend-search-label"
+                        for="friend-search"
+                    >
+                        Buscar pessoas
+                    </label>
+
+                    <input
+                        class="friend-search-input"
+                        id="friend-search"
+                        type="search"
+                        placeholder="Digite um nome de usuário"
+                        autocomplete="off"
+                    >
+
+                    <p
+                        class="friends-message"
+                        id="friend-search-feedback"
+                        role="status"
+                    ></p>
+
+                    <ul
+                        class="friends-list"
+                        id="friend-search-results"
+                    ></ul>
                 </section>
 
                 <section

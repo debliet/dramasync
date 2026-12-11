@@ -1,16 +1,19 @@
-/* CONFIGURAÇÃO */
+
+/* ==================================
+   CONFIGURATION
+================================== */
 
 const API_URL =
     "https://dramasync-api.lais-deboranasc.workers.dev/tv";
 
-const LIBRARY_KEY = "dramasync-library";
+const detailsClient = window.supabaseClient;
 
 const params = new URLSearchParams(window.location.search);
 const seriesId = Number(params.get("id"));
 
-const COMMENTS_KEY = `dramasync-comments-${seriesId}`;
-
-/* ELEMENTOS */
+/* ==================================
+   ELEMENTS
+================================== */
 
 const feedback = document.querySelector("#details-feedback");
 const content = document.querySelector("#details-content");
@@ -38,214 +41,349 @@ const commentInput = document.querySelector("#comment-input");
 const commentsList = document.querySelector("#comments-list");
 const commentsEmpty = document.querySelector("#comments-empty");
 
+/* ==================================
+   STATE
+================================== */
+
+let currentUserId = null;
 let totalEpisodes = 0;
 let currentSeason = 0;
 let currentEpisodes = [];
 
-/* LOCAL STORAGE */
+let watchedEpisodes = new Set();
+let commentsRequestId = 0;
 
-function getSavedSeries() {
-    try {
-        const data = JSON.parse(
-            localStorage.getItem(LIBRARY_KEY) || "[]"
-        );
+/* ==================================
+   EPISODE PROGRESS
+================================== */
 
-        return Array.isArray(data) ? data : [];
-    } catch {
-        return [];
-    }
+function getEpisodeKey(season, episode) {
+    return `${season}:${episode}`;
 }
-
-function getCurrentSeries() {
-    return getSavedSeries().find(show => show.id === seriesId);
-}
-
-function getComments() {
-    try {
-        const data = JSON.parse(
-            localStorage.getItem(COMMENTS_KEY) || "{}"
-        );
-
-        return data && typeof data === "object"
-            && !Array.isArray(data) ? data : {};
-    } catch {
-        return {};
-    }
-}
-
-/* EPISÓDIOS ASSISTIDOS */
 
 function updateProgress() {
-    const show = getCurrentSeries();
-
-    const watched = Object.values(
-        show?.watchedEpisodes || {}
-    ).reduce((total, episodes) => {
-        return total + (
-            Array.isArray(episodes) ? episodes.length : 0
-        );
-    }, 0);
+    const watched = watchedEpisodes.size;
 
     progressText.textContent =
-        `${watched}/${totalEpisodes} watched`;
+        `${watched}/${totalEpisodes} assistidos`;
 
     progressBar.max = Math.max(totalEpisodes, 1);
     progressBar.value = Math.min(watched, totalEpisodes);
 }
 
-function saveEpisode(season, number, watched) {
-    const library = getSavedSeries();
-    const index = library.findIndex(show => show.id === seriesId);
+async function loadWatchedEpisodes() {
+    const { data, error } = await detailsClient
+        .from("watched_episodes")
+        .select("season_number, episode_number")
+        .eq("user_id", currentUserId)
+        .eq("tmdb_id", seriesId);
 
-    if (index === -1) return false;
+    if (error) throw error;
 
-    const show = library[index];
-    const progress = { ...(show.watchedEpisodes || {}) };
-    const key = String(season);
+    watchedEpisodes = new Set(
+        (data || []).map((episode) =>
+            getEpisodeKey(
+                episode.season_number,
+                episode.episode_number
+            )
+        )
+    );
 
-    const episodes = Array.isArray(progress[key])
-        ? progress[key]
-        : [];
+    updateProgress();
+}
 
-    progress[key] = watched
-        ? [...new Set([...episodes, number])]
-        : episodes.filter(ep => ep !== number);
+watchedCheckbox.addEventListener("change", async () => {
+    const season = currentSeason;
+    const number = Number(episodeSelect.value);
+    const watched = watchedCheckbox.checked;
 
-    library[index] = {
-        ...show,
-        watchedEpisodes: progress
-    };
+    if (!Number.isInteger(number) || number <= 0) return;
+
+    watchedCheckbox.disabled = true;
+    episodeSelect.disabled = true;
+    seasonSelect.disabled = true;
+
+    episodesFeedback.textContent = "Salvando progresso...";
 
     try {
-        localStorage.setItem(
-            LIBRARY_KEY,
-            JSON.stringify(library)
-        );
+        let result;
+
+        if (watched) {
+            result = await detailsClient
+                .from("watched_episodes")
+                .insert({
+                    user_id: currentUserId,
+                    tmdb_id: seriesId,
+                    season_number: season,
+                    episode_number: number
+                });
+        } else {
+            result = await detailsClient
+                .from("watched_episodes")
+                .delete()
+                .eq("user_id", currentUserId)
+                .eq("tmdb_id", seriesId)
+                .eq("season_number", season)
+                .eq("episode_number", number);
+        }
+
+        if (result.error) throw result.error;
+
+        const key = getEpisodeKey(season, number);
+
+        if (watched) {
+            watchedEpisodes.add(key);
+        } else {
+            watchedEpisodes.delete(key);
+        }
 
         updateProgress();
-        return true;
+        episodesFeedback.textContent = "";
+        loadComments();
+
     } catch (error) {
-        console.error(error);
-        return false;
+        console.error("Save episode error:", error);
+
+        watchedCheckbox.checked = !watched;
+
+        episodesFeedback.textContent =
+            "Não foi possível salvar o progresso.";
+
+    } finally {
+        watchedCheckbox.disabled = false;
+        episodeSelect.disabled = false;
+        seasonSelect.disabled = false;
     }
-}
+});
 
-/* COMENTÁRIOS */
+/* ==================================
+   COMMENTS
+================================== */
 
-function getEpisodeKey() {
-    return `${currentSeason}:${episodeSelect.value}`;
-}
-
-function renderComments() {
-    const comments = getComments()[getEpisodeKey()] || [];
-
+function renderComments(comments, authorNames = new Map()) {
     commentsList.replaceChildren();
-    commentsEmpty.hidden = comments.length > 0;
 
-    comments.forEach(comment => {
+    commentsEmpty.hidden = comments.length > 0;
+    commentsEmpty.textContent =
+        "Nenhum comentário disponível neste episódio.";
+
+    comments.forEach((comment) => {
         const item = document.createElement("li");
 
         const author = document.createElement("strong");
-        author.textContent = "You";
+
+        author.textContent =
+            comment.user_id === currentUserId
+                ? "Você"
+                : (authorNames.get(comment.user_id) || "Amigo");
 
         const text = document.createElement("p");
-        text.textContent = comment.text;
+        text.textContent = comment.body;
 
         item.append(author, text);
         commentsList.appendChild(item);
     });
 }
 
-commentForm.addEventListener("submit", event => {
+async function loadComments() {
+    const requestId = ++commentsRequestId;
+
+    const season = currentSeason;
+    const episode = Number(episodeSelect.value);
+
+    commentsList.replaceChildren();
+
+    if (!Number.isInteger(episode) || episode <= 0) {
+        commentsEmpty.hidden = true;
+        return;
+    }
+
+    commentsEmpty.hidden = false;
+    commentsEmpty.textContent =
+        "Carregando comentários...";
+
+    try {
+        // RLS decides which comments this user can read
+        const { data, error } = await detailsClient
+            .from("comments")
+            .select("id, user_id, body, created_at")
+            .eq("tmdb_id", seriesId)
+            .eq("season_number", season)
+            .eq("episode_number", episode)
+            .order("created_at", { ascending: true });
+
+        if (error) throw error;
+
+        if (requestId !== commentsRequestId) return;
+
+        // Find the authors of visible comments
+        const authorIds = [
+            ...new Set(
+                (data || [])
+                    .map((comment) => comment.user_id)
+                    .filter((id) => id !== currentUserId)
+            )
+        ];
+
+        const authorNames = new Map();
+
+        if (authorIds.length > 0) {
+            const { data: profiles, error: profilesError } =
+                await detailsClient
+                    .from("profiles")
+                    .select("id, display_name, username")
+                    .in("id", authorIds);
+
+            if (profilesError) throw profilesError;
+
+            (profiles || []).forEach((profile) => {
+                authorNames.set(
+                    profile.id,
+                    `${profile.display_name} (@${profile.username})`
+                );
+            });
+        }
+
+        // Ignore an outdated response after switching episodes
+        if (
+            requestId !== commentsRequestId ||
+            season !== currentSeason ||
+            episode !== Number(episodeSelect.value)
+        ) {
+            return;
+        }
+
+        renderComments(data || [], authorNames);
+
+    } catch (error) {
+        console.error("Load comments error:", error);
+
+        if (requestId === commentsRequestId) {
+            commentsEmpty.hidden = false;
+            commentsEmpty.textContent =
+                "Não foi possível carregar os comentários.";
+        }
+    }
+}
+
+commentForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     const text = commentInput.value.trim();
+    const season = currentSeason;
+    const episode = Number(episodeSelect.value);
 
-    if (!text || !episodeSelect.value) return;
+    if (!text || !Number.isInteger(episode) || episode <= 0) {
+        return;
+    }
 
-    const comments = getComments();
-    const key = getEpisodeKey();
+    if (text.length > 500) {
+        episodesFeedback.textContent =
+            "O comentário pode ter no máximo 500 caracteres.";
+        return;
+    }
 
-    comments[key] = [
-        ...(comments[key] || []),
-        { text, createdAt: Date.now() }
-    ];
+    const submitButton =
+        commentForm.querySelector('[type="submit"]');
+
+    commentInput.disabled = true;
+
+    if (submitButton) {
+        submitButton.disabled = true;
+    }
+
+    episodesFeedback.textContent = "Salvando comentário...";
 
     try {
-        localStorage.setItem(
-            COMMENTS_KEY,
-            JSON.stringify(comments)
-        );
+        const { error } = await detailsClient
+            .from("comments")
+            .insert({
+                user_id: currentUserId,
+                tmdb_id: seriesId,
+                season_number: season,
+                episode_number: episode,
+                body: text
+            });
+
+        if (error) throw error;
 
         commentInput.value = "";
         episodesFeedback.textContent = "";
-        renderComments();
+
+        await loadComments();
+
     } catch (error) {
-        console.error(error);
+        console.error("Save comment error:", error);
+
         episodesFeedback.textContent =
-            "Unable to save comment.";
+            "Não foi possível salvar o comentário.";
+
+    } finally {
+        commentInput.disabled = false;
+
+        if (submitButton) {
+            submitButton.disabled = false;
+        }
     }
 });
 
-/* EPISÓDIO SELECIONADO */
+/* ==================================
+   SELECTED EPISODE
+================================== */
 
 function renderSelectedEpisode() {
     const episode = currentEpisodes.find(
-        ep => ep.number === Number(episodeSelect.value)
+        (item) => item.number === Number(episodeSelect.value)
     );
 
-    if (!episode) return;
+    if (!episode) {
+        watchedCheckbox.disabled = true;
+        return;
+    }
 
     episodeTitle.textContent =
         `E${String(episode.number).padStart(2, "0")} · ${episode.title}`;
 
     if (episode.still) {
         episodeStill.src = episode.still;
-        episodeStill.alt = `Still from episode ${episode.number}`;
+        episodeStill.alt =
+            `Imagem do episódio ${episode.number}`;
         episodeStill.hidden = false;
     } else {
         episodeStill.hidden = true;
         episodeStill.removeAttribute("src");
     }
 
-    const show = getCurrentSeries();
+    const key = getEpisodeKey(
+        currentSeason,
+        episode.number
+    );
 
-    watchedCheckbox.checked = (
-        show?.watchedEpisodes?.[String(currentSeason)] || []
-    ).includes(episode.number);
-
+    watchedCheckbox.checked = watchedEpisodes.has(key);
     watchedCheckbox.disabled = false;
 
     episodesFeedback.textContent = "";
-    renderComments();
+
+    loadComments();
 }
 
-episodeSelect.addEventListener("change", renderSelectedEpisode);
+episodeSelect.addEventListener(
+    "change",
+    renderSelectedEpisode
+);
 
-watchedCheckbox.addEventListener("change", () => {
-    const episodeNumber = Number(episodeSelect.value);
-
-    const saved = saveEpisode(
-        currentSeason,
-        episodeNumber,
-        watchedCheckbox.checked
-    );
-
-    if (!saved) {
-        watchedCheckbox.checked = !watchedCheckbox.checked;
-        episodesFeedback.textContent =
-            "Unable to save progress.";
-    } else {
-        episodesFeedback.textContent = "";
-    }
-});
-
-/* TEMPORADA */
+/* ==================================
+   SEASONS
+================================== */
 
 async function loadSeason(season) {
     currentSeason = season;
     currentEpisodes = [];
 
+    // Invalidate pending comment requests
+    commentsRequestId++;
+
+    seasonSelect.disabled = true;
     episodeSelect.disabled = true;
     episodeSelect.replaceChildren();
 
@@ -255,9 +393,9 @@ async function loadSeason(season) {
 
     commentsList.replaceChildren();
     commentsEmpty.hidden = true;
-    episodesFeedback.textContent = "Loading episodes...";
 
-    seasonSelect.disabled = true;
+    episodesFeedback.textContent =
+        "Carregando episódios...";
 
     try {
         const response = await fetch(
@@ -265,17 +403,18 @@ async function loadSeason(season) {
         );
 
         if (!response.ok) {
-            throw new Error("Unable to load season");
+            throw new Error("Falha ao carregar temporada.");
         }
 
         const data = await response.json();
+
         currentEpisodes = data.episodes || [];
 
-        currentEpisodes.forEach(episode => {
+        currentEpisodes.forEach((episode) => {
             const option = document.createElement("option");
 
             option.value = episode.number;
-            option.textContent = `Episode ${episode.number}`;
+            option.textContent = `Episódio ${episode.number}`;
 
             episodeSelect.appendChild(option);
         });
@@ -287,71 +426,131 @@ async function loadSeason(season) {
             renderSelectedEpisode();
         } else {
             episodesFeedback.textContent =
-                "No episodes available.";
+                "Nenhum episódio disponível.";
         }
 
     } catch (error) {
-        console.error(error);
+        console.error("Load season error:", error);
+
         episodesFeedback.textContent =
-            "Unable to load episodes.";
+            "Não foi possível carregar os episódios.";
+
     } finally {
         seasonSelect.disabled = false;
     }
 }
 
-/* CARREGAR SÉRIE */
+seasonSelect.addEventListener("change", () => {
+    loadSeason(Number(seasonSelect.value));
+});
+
+/* ==================================
+   LOAD SERIES
+================================== */
 
 async function loadSeries() {
-    const show = getCurrentSeries();
-
-    if (!Number.isSafeInteger(seriesId) ||
-        seriesId <= 0 || !show) {
-        feedback.textContent =
-            "Series not found in your library.";
+    if (!Number.isSafeInteger(seriesId) || seriesId <= 0) {
+        feedback.textContent = "Série inválida.";
         return;
     }
 
+    if (!detailsClient) {
+        feedback.textContent =
+            "Não foi possível conectar ao Supabase.";
+        return;
+    }
+
+    feedback.textContent = "Carregando série...";
+
     try {
-        const response = await fetch(`${API_URL}/${seriesId}`);
+        // Get authenticated user
+        const {
+            data: { user },
+            error: authError
+        } = await detailsClient.auth.getUser();
+
+        if (authError || !user) {
+            window.location.replace("index.html");
+            return;
+        }
+
+        currentUserId = user.id;
+
+        // Find series in user's Supabase library
+        const {
+            data: show,
+            error: libraryError
+        } = await detailsClient
+            .from("library_items")
+            .select("id, tmdb_id, title, poster_url")
+            .eq("user_id", currentUserId)
+            .eq("tmdb_id", seriesId)
+            .maybeSingle();
+
+        if (libraryError) throw libraryError;
+
+        if (!show) {
+            feedback.textContent =
+                "Esta série não está na sua biblioteca.";
+            return;
+        }
+
+        // Load series details from TMDB
+        const response = await fetch(
+            `${API_URL}/${seriesId}`
+        );
 
         if (!response.ok) {
-            throw new Error("Unable to load series");
+            throw new Error("Falha ao carregar série.");
         }
 
         const data = await response.json();
 
         const seasons = (data.seasons || []).filter(
-            season => season.number > 0
+            (season) => season.number > 0
         );
 
         totalEpisodes = seasons.reduce(
-            (total, season) => total + season.episodeCount,
+            (total, season) =>
+                total + (Number(season.episodeCount) || 0),
             0
         );
 
-        title.textContent = show.year
-            ? `${show.title} (${show.year})`
-            : show.title;
+        title.textContent = show.title;
 
         detailsSeasons.textContent =
-            `${seasons.length} ${seasons.length === 1 ? "season" : "seasons"}`;
+            `${seasons.length} ${
+                seasons.length === 1
+                    ? "temporada"
+                    : "temporadas"
+            }`;
 
         detailsEpisodes.textContent =
-            `${totalEpisodes} episodes`;
+            `${totalEpisodes} ${
+                totalEpisodes === 1
+                    ? "episódio"
+                    : "episódios"
+            }`;
 
-        if (show.poster) {
-            poster.src = show.poster;
-            poster.alt = `Poster of ${show.title}`;
+        if (show.poster_url) {
+            poster.src = show.poster_url;
+            poster.alt = `Pôster de ${show.title}`;
             poster.hidden = false;
+        } else {
+            poster.hidden = true;
         }
+
+        // Read saved progress from Supabase
+        await loadWatchedEpisodes();
 
         seasonSelect.replaceChildren();
 
-        seasons.forEach(season => {
+        seasons.forEach((season) => {
             const option = document.createElement("option");
 
             option.value = season.number;
-            option.textContent = season.name || `Season ${season.number}`;
+            option.textContent =
+                season.name || `Temporada ${season.number}`;
 
             seasonSelect.appendChild(option);
         });
@@ -359,24 +558,23 @@ async function loadSeries() {
         feedback.textContent = "";
         content.hidden = false;
 
-        updateProgress();
-
         if (seasons.length > 0) {
             await loadSeason(seasons[0].number);
         } else {
             episodesFeedback.textContent =
-                "No seasons available.";
+                "Nenhuma temporada disponível.";
         }
 
     } catch (error) {
-        console.error(error);
+        console.error("Load series error:", error);
+
         feedback.textContent =
-            "Unable to load series details.";
+            "Não foi possível carregar os detalhes da série.";
     }
 }
 
-seasonSelect.addEventListener("change", () => {
-    loadSeason(Number(seasonSelect.value));
-});
+/* ==================================
+   INITIALIZE
+================================== */
 
 loadSeries();

@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-br">
 
 <head>
     <meta charset="UTF-8">
@@ -9,6 +9,9 @@
     <title>DramaSync</title>
 
     <link rel="stylesheet" href="css/welcome.css">
+
+    <script src="https://unpkg.com/@supabase/supabase-js@2" defer></script>
+    <script src="js/supabase-client.js" defer></script>
     <script src="js/welcome.js" defer></script>
 </head>
 
@@ -29,7 +32,7 @@
                 type="button"
                 class="welcome-button"
                 id="welcome-button"
-                aria-label="Continue to login"
+                aria-label="Ir para o login"
             >
                 <span aria-hidden="true">↓</span>
             </button>
@@ -40,12 +43,12 @@
         <section class="login-screen" id="login" inert>
 
             <h1 id="login-title" class="sr-only" tabindex="-1">
-                Log in to DramaSync
+                Entrar no DramaSync
             </h1>
 
             <div class="login-header">
                 <img
-                    src="images/"
+                    src="images/Login Screen.png"
                     alt="DramaSync"
                     class="login-logo"
                 >
@@ -62,7 +65,7 @@
                     required
                 >
 
-                <label for="login-password">Password</label>
+                <label for="login-password">Senha</label>
                 <input
                     type="password"
                     id="login-password"
@@ -76,7 +79,7 @@
                     class="login-link"
                     id="forgot-password"
                 >
-                    Forgot your password?
+                    Esqueceu sua senha?
                 </button>
 
                 <button
@@ -84,14 +87,100 @@
                     class="login-link login-link-center"
                     id="create-account"
                 >
-                    Create account
+                    Criar conta
                 </button>
 
                 <button type="submit" class="login-submit">
-                    Log in
+                    Entrar
                 </button>
 
                 <p class="login-feedback" id="login-feedback" role="status"></p>
+
+            </form>
+
+        </section>
+
+        <!-- Sign Up Screen -->
+        <section class="signup-screen" id="signup" inert>
+
+            <h1 id="signup-title" class="sr-only" tabindex="-1">
+                Criar conta no DramaSync
+            </h1>
+
+            <div class="signup-header">
+                <h2>DramaSync</h2>
+            </div>
+
+            <form class="signup-form" id="signup-form">
+
+                <label for="signup-name">Nome</label>
+                <input
+                    type="text"
+                    id="signup-name"
+                    name="name"
+                    autocomplete="name"
+                    maxlength="80"
+                    required
+                >
+
+                <label for="signup-username">Nome de usuário</label>
+                <input
+                    type="text"
+                    id="signup-username"
+                    name="username"
+                    autocomplete="username"
+                    minlength="3"
+                    maxlength="20"
+                    pattern="[a-z0-9_]{3,20}"
+                    title="Use de 3 a 20 caracteres: letras minúsculas, números e underline."
+                    required
+                >
+
+                <p class="signup-help">
+                    Fica visível na busca para outros usuários.
+                    Não poderá ser alterado.
+                </p>
+
+                <label for="signup-email">E-mail</label>
+                <input
+                    type="email"
+                    id="signup-email"
+                    name="email"
+                    autocomplete="email"
+                    required
+                >
+
+                <label for="signup-password">Criar senha</label>
+                <input
+                    type="password"
+                    id="signup-password"
+                    name="password"
+                    autocomplete="new-password"
+                    minlength="12"
+                    required
+                >
+
+                <p class="signup-help">
+                    Mínimo de 12 caracteres.
+                </p>
+
+                <button type="submit" class="signup-submit">
+                    Criar conta
+                </button>
+
+                <button
+                    type="button"
+                    class="signup-back"
+                    id="back-to-login"
+                >
+                    Já tem uma conta? Entrar
+                </button>
+
+                <p
+                    class="signup-feedback"
+                    id="signup-feedback"
+                    role="status"
+                ></p>
 
             </form>
 

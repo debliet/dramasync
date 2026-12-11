@@ -7,6 +7,23 @@
     <title>DramaSync — Notificações</title>
 
     <link rel="stylesheet" href="css/style.css">
+
+    <!-- Hide page until authentication is checked -->
+    <style>
+        html:not(.auth-ready) body {
+            visibility: hidden;
+        }
+    </style>
+
+    <!-- Supabase -->
+    <script
+        src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+        defer
+    ></script>
+
+    <script src="js/supabase-client.js" defer></script>
+    <script src="js/auth-guard.js" defer></script>
+
 </head>
 
 <body>
