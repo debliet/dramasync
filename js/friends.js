@@ -103,7 +103,31 @@ function createFriendItem(profile, note = "") {
     const avatar = document.createElement("div");
     avatar.className = "friend-avatar";
     avatar.setAttribute("aria-hidden", "true");
-    avatar.textContent = displayName.charAt(0).toUpperCase();
+
+    const initial = displayName.charAt(0).toUpperCase();
+
+    // Show the initial while the photo loads
+    avatar.textContent = initial;
+
+    if (profile?.avatar_path) {
+        const { data } = friendsClient.storage
+            .from("avatars")
+            .getPublicUrl(profile.avatar_path);
+
+        const image = document.createElement("img");
+
+        image.alt = "";
+
+        image.addEventListener("load", () => {
+            avatar.replaceChildren(image);
+        });
+
+        image.addEventListener("error", () => {
+            avatar.textContent = initial;
+        });
+
+        image.src = data.publicUrl;
+    }
 
     const info = document.createElement("div");
     info.className = "friend-info";
@@ -176,7 +200,7 @@ async function loadFriendships() {
     if (otherUserIds.length > 0) {
         const result = await friendsClient
             .from("profiles")
-            .select("id, display_name, username")
+            .select("id, display_name, username, avatar_path")
             .in("id", otherUserIds);
 
         if (result.error) throw result.error;
@@ -492,7 +516,7 @@ searchInput.addEventListener("input", () => {
         try {
             const { data, error } = await friendsClient
                 .from("profiles")
-                .select("id, display_name, username")
+                .select("id, display_name, username, avatar_path")
                 .ilike("username", `${query}%`)
                 .neq("id", currentUserId)
                 .limit(10);

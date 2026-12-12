@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -47,7 +47,60 @@
             </header>
 
             <main class="page-content edit-profile-page">
-                <div class="profile-avatar" aria-hidden="true">D</div>
+                
+                <!-- PROFILE PHOTO -->
+                <div class="profile-photo">
+
+                    <div
+                        class="profile-avatar"
+                        id="edit-profile-avatar"
+                        aria-hidden="true"
+                    >
+                        ?
+                    </div>
+
+                    <p class="avatar-label">Foto de perfil</p>
+
+                    <div class="avatar-actions">
+
+                        <input
+                            id="profile-avatar-input"
+                            class="sr-only"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            aria-describedby="avatar-help"
+                        >
+
+                        <label
+                            for="profile-avatar-input"
+                            class="avatar-upload-button"
+                        >
+                            Escolher foto
+                        </label>
+
+                        <button
+                            type="button"
+                            id="remove-avatar-button"
+                            class="avatar-remove-button"
+                            disabled
+                        >
+                            Remover foto
+                        </button>
+
+                    </div>
+
+                    <p class="field-help" id="avatar-help">
+                        JPG, PNG ou WebP, até 5 MB.
+                        A foto ficará visível no perfil.
+                    </p>
+
+                    <p
+                        id="avatar-feedback"
+                        class="field-help"
+                        role="status"
+                    ></p>
+
+                </div>
 
                 <form class="profile-form">
                     <div class="form-field">
@@ -56,10 +109,26 @@
                             id="profile-name"
                             name="name"
                             type="text"
-                            value="Debora"
                             autocomplete="name"
+                            maxlength="80"
                             required
                         >
+                    </div>
+
+                    <div class="form-field">
+                        <label for="profile-bio">Biografia</label>
+
+                        <textarea
+                            id="profile-bio"
+                            name="bio"
+                            rows="3"
+                            maxlength="160"
+                            placeholder="Conte um pouquinho sobre você..."
+                        ></textarea>
+
+                        <p class="field-help">
+                            Máximo de 160 caracteres.
+                        </p>
                     </div>
 
                     <div class="form-field">
@@ -68,7 +137,6 @@
                             id="profile-email"
                             name="email"
                             type="email"
-                            value="debora@example.com"
                             readonly
                             aria-describedby="email-help"
                         >
@@ -80,6 +148,11 @@
                     <button class="profile-action-button" type="submit">
                         Salvar alterações
                     </button>
+                    <p
+                        id="profile-save-feedback"
+                        class="field-help"
+                        role="status"
+                    ></p>
                 </form>
 
                 <section class="account-section" aria-labelledby="password-title">

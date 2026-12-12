@@ -94,7 +94,16 @@ svg {
     min-height: 0;
     padding: 0 20px 20px;
     overflow-y: auto;
+
+    /* Hide scrollbar without disabling scrolling */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
+
+.page-content::-webkit-scrollbar {
+    display: none;
+}
+
 
 .home-page {
     display: flex;
@@ -380,6 +389,16 @@ svg {
     color: var(--primary-color);
     font-size: 14px;
     font-weight: 700;
+
+    overflow: hidden;
+}
+
+.friend-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
 }
 
 .friend-name {
@@ -421,7 +440,9 @@ svg {
 /* PROFILE */
 
 .profile-summary {
-    margin-bottom: 20px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--secondary-color);
 }
 
 .profile-avatar {
@@ -444,23 +465,39 @@ svg {
     display: flex;
     justify-content: center;
     align-items: center;
-
+    width: 100%;
     min-height: 44px;
-    padding: 0 60px 12px;
-    border-bottom: 1px solid var(--secondary-color);
+}
+
+.profile-identity {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    padding: 0 46px;
+    text-align: center;
 }
 
 .profile-heading h2 {
     margin: 0;
     color: var(--secondary-color);
     font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.profile-username {
+    margin: 0;
+    color: var(--secondary-color);
+    font-size: 13px;
+    white-space: nowrap;
 }
 
 .profile-edit-link {
     position: absolute;
     right: 0;
     top: 0;
-    
+
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -474,6 +511,20 @@ svg {
     text-decoration: underline;
 }
 
+.profile-bio {
+    margin: 18px 0 0;
+    color: var(--placeholder);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.profile-feedback {
+    color: var(--placeholder);
+    font-size: 13px;
+}
+
 .profile-section-title {
     margin: 0 0 14px;
     color: var(--secondary-color);
@@ -485,14 +536,6 @@ svg {
     color: var(--accent-color);
     font-size: 12px;
     font-weight: 600;
-}
-
-.page-content {
-    scrollbar-width: none;
-}
-
-.page-content::-webkit-scrollbar {
-    display: none;
 }
 
 /* EDIT PROFILE */
@@ -662,8 +705,6 @@ svg {
     font-weight: 700;
 }
 
-
-
 /* ==================================
    HOME - SEARCH RESULTS
 ================================== */
@@ -717,8 +758,6 @@ svg {
     font-size: 13px;
 }
 
-
-
 /* HOME - ADD BUTTON */
 
 .search-result-info .series-button:disabled {
@@ -734,7 +773,6 @@ svg {
     font-size: 14px;
     line-height: 1.5;
 }
-
 
 /* ==================================
    LIBRARY ACTIONS
@@ -794,7 +832,6 @@ svg {
     cursor: not-allowed;
 }
 
-
 /* ==================================
    FRIENDSHIP ACTIONS
 ================================== */
@@ -839,6 +876,106 @@ svg {
 
 #friend-search-results {
     margin-top: 12px;
+}
+
+/* ==================================
+   EDIT PROFILE - BIO
+================================== */
+
+.profile-form .form-field textarea {
+    width: 100%;
+    min-height: 90px;
+    padding: 12px 16px;
+
+    border: none;
+    border-radius: 16px;
+
+    background-color: #D9D9D9;
+    color: #25222C;
+
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+/* ==================================
+   PROFILE PHOTO
+================================== */
+
+.profile-avatar {
+    overflow: hidden;
+}
+
+.profile-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.profile-photo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    text-align: center;
+}
+
+.profile-photo .avatar-label {
+    margin: 0;
+    color: var(--secondary-color);
+    font-size: 14px;
+}
+
+.avatar-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.avatar-upload-button,
+.avatar-remove-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid var(--secondary-color);
+    border-radius: 20px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.avatar-upload-button {
+    background: var(--fields);
+    color: var(--secondary-color);
+}
+
+.avatar-remove-button {
+    background: transparent;
+    color: var(--secondary-color);
+}
+
+.avatar-remove-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+#profile-avatar-input:focus-visible + .avatar-upload-button {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 3px;
+}
+
+.profile-photo .field-help {
+    text-align: center;
 }
 
 @media (min-width: 600px) {

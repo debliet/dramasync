@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,7 +23,7 @@
 
     <script src="js/supabase-client.js" defer></script>
     <script src="js/auth-guard.js" defer></script>
-
+    <script src="js/profile.js" defer></script>
 </head>
 
 <body>
@@ -54,87 +54,69 @@
             </header>
 
             <main class="page-content profile-page">
-                <section class="profile-summary" aria-labelledby="profile-name">
-                    <div class="profile-avatar" aria-hidden="true">D</div>
+
+                <!-- PROFILE INFORMATION -->
+                <section
+                    class="profile-summary"
+                    aria-labelledby="profile-name"
+                >
+                    <div
+                        class="profile-avatar"
+                        id="profile-avatar"
+                        aria-hidden="true"
+                    >
+                        ?
+                    </div>
 
                     <div class="profile-heading">
-                        <h2 id="profile-name">Debora</h2>
+                        <div class="profile-identity">
+                            <h2 id="profile-name">Carregando...</h2>
 
-                        <a class="profile-edit-link" href="edit-profile.html">
+                            <p
+                                class="profile-username"
+                                id="profile-username"
+                            ></p>
+                        </div>
+
+                        <a
+                            class="profile-edit-link"
+                            href="edit-profile.html"
+                        >
                             Editar
                         </a>
                     </div>
+
+                    <!-- BIOGRAPHY -->
+                    <p
+                        class="profile-bio"
+                        id="profile-bio"
+                        hidden
+                    ></p>
                 </section>
 
+                <!-- USER'S SERIES -->
                 <section aria-labelledby="profile-series-title">
-                    <h2 class="profile-section-title" id="profile-series-title">
+                    <h2
+                        class="profile-section-title"
+                        id="profile-series-title"
+                    >
                         Minhas séries
                     </h2>
 
-                    <ul class="series-list">
-                        <li>
-                            <article class="series-card">
-                                <img
-                                    class="series-poster"
-                                    src="assets/images/lovely-runner.jpg"
-                                    alt="Pôster de Adorável Corredora"
-                                >
+                    <p
+                        class="profile-feedback"
+                        id="profile-feedback"
+                        role="status"
+                    >
+                        Carregando suas informações...
+                    </p>
 
-                                <div class="series-info">
-                                    <h3 class="series-title">
-                                        Adorável Corredora (2024)
-                                    </h3>
-
-                                    <p class="series-detail">1 temporada</p>
-                                    <p class="series-detail">16 episódios</p>
-                                    <p class="series-detail">0 comentários</p>
-
-                                    <p class="series-status">Assistindo</p>
-                                </div>
-                            </article>
-                        </li>
-
-                        <li>
-                            <article class="series-card">
-                                <img
-                                    class="series-poster"
-                                    src="assets/images/bad-and-crazy.jpg"
-                                    alt="Pôster de Bad and Crazy"
-                                >
-
-                                <div class="series-info">
-                                    <h3 class="series-title">Bad and Crazy (2021)</h3>
-
-                                    <p class="series-detail">1 temporada</p>
-                                    <p class="series-detail">12 episódios</p>
-                                    <p class="series-detail">58 comentários</p>
-
-                                    <p class="series-status">Concluída</p>
-                                </div>
-                            </article>
-                        </li>
-
-                        <li>
-                            <article class="series-card">
-                                <img
-                                    class="series-poster"
-                                    src="assets/images/navillera.jpg"
-                                    alt="Pôster de Navillera"
-                                >
-
-                                <div class="series-info">
-                                    <h3 class="series-title">Navillera (2021)</h3>
-
-                                    <p class="series-detail">1 temporada</p>
-                                    <p class="series-detail">12 episódios</p>
-                                    <p class="series-detail">58 comentários</p>
-
-                                    <p class="series-status">Concluída</p>
-                                </div>
-                            </article>
-                        </li>
-                    </ul>
+                    <ul
+                        class="series-list"
+                        id="profile-series-list"
+                    ></ul>
                 </section>
+
             </main>
 
             <nav class="bottom-nav" aria-label="Navegação principal">
