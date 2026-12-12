@@ -379,6 +379,15 @@ body {
     font-size: 13px;
 }
 
+/* Hide scrollbar without disabling scrolling */
+::-webkit-scrollbar {
+    display: none;
+}
+
+html {
+    scrollbar-width: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .signup-screen {
         transition: none;
