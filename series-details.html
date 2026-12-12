@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -34,17 +34,20 @@
         <div class="screen">
 
             <header class="app-header">
-                <h1 class="app-logo">DramaSync</h1>
+                <h1 class="app-logo">
+                    <img src="images/DramaSync.png" alt="DramaSync">
+                </h1>
 
                 <a
                     class="notification-button"
                     href="notifications.html"
                     aria-label="Notificações"
                 >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
-                        <path d="M10 21h4"/>
-                    </svg>
+                    <img
+                        src="images/Icons/notifications.png"
+                        alt="Notificações"
+                    >
+                    <span class="notification-indicator" aria-hidden="true"></span>
                 </a>
             </header>
             
@@ -59,14 +62,60 @@
                     <!-- SERIES INFORMATION -->
                     <div class="series-hero">
 
-                        <h2 id="details-title"></h2>
+                        <div class="series-title-row">
+                            <h2 id="details-title"></h2>
+
+                            <div class="series-menu">
+                                <button
+                                    type="button"
+                                    id="series-menu-button"
+                                    class="series-menu-button"
+                                    aria-label="Opções da série"
+                                    aria-haspopup="true"
+                                    aria-expanded="false"
+                                    aria-controls="series-menu-options"
+                                    disabled
+                                >
+                                    <img
+                                        src="images/Icons/more_horiz.png"
+                                        alt=""
+                                    >
+                                </button>
+
+                                <div
+                                    id="series-menu-options"
+                                    class="series-menu-options"
+                                    hidden
+                                >
+                                    <button
+                                        type="button"
+                                        id="remove-series-button"
+                                        class="remove-series-option"
+                                    >
+                                        Remover série da minha lista
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
 
                         <div class="series-summary">
                             <img id="details-poster" alt="" hidden>
 
+                            
                             <div class="series-counts">
                                 <p id="details-seasons"></p>
                                 <p id="details-episodes"></p>
+
+                                <div class="series-progress">
+                                    <span id="progress-text"></span>
+
+                                    <progress
+                                        id="watch-progress"
+                                        value="0"
+                                        max="1"
+                                        aria-label="Progresso da série"
+                                    ></progress>
+                                </div>
                             </div>
                         </div>
 
@@ -92,28 +141,25 @@
                     </div>
 
                     <!-- SELECTED EPISODE -->
+                    
                     <div class="selected-episode">
                         <img id="episode-still" alt="" hidden>
-                        <h3 id="episode-title"></h3>
+
+                        <div class="episode-info">
+                            <h3 id="episode-title"></h3>
+
+                            <div class="watch-row">
+                                <label class="watch-label">
+                                    <input
+                                        id="episode-watched"
+                                        type="checkbox"
+                                        disabled
+                                    >
+                                    Assistido
+                                </label>
+                            </div>
+                        </div>
                     </div>
-
-                    <!-- WATCHED STATUS -->
-                    <div class="watch-row">
-
-                        <label class="watch-label">
-                            <input id="episode-watched" type="checkbox" disabled>
-                            Assistido
-                        </label>
-
-                        <span id="progress-text"></span>
-
-                    </div>
-
-                    <progress
-                        id="watch-progress"
-                        value="0"
-                        max="1"
-                    ></progress>
 
                     <!-- COMMENTS -->
                     <section class="episode-conversations">
@@ -144,10 +190,15 @@
 
                         <ul id="comments-list" class="comments-list"></ul>
 
+                        
                         <div id="comments-empty" class="comments-empty" hidden>
-                            <span aria-hidden="true">💬</span>
-                            <p>Nenhum comentário</p>
-                            <small>Faça o primeiro comentário</small>
+                            <img
+                                src="images/Nenhum Comentario.png"
+                                alt="Nnehum comentário. Faça o primeiro comentário."
+                                class="comments-empty-image"
+                            >
+
+                            <p id="comments-empty-message" role="status"></p>
                         </div>
 
                     </section>

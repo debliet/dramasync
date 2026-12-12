@@ -1,4 +1,3 @@
-
 /* ==================================
    FRIENDS TABS
 ================================== */
@@ -49,6 +48,19 @@ tabs.forEach((tab, index) => {
         tabs[nextIndex].focus();
     });
 });
+
+/* ==================================
+   OPEN REQUESTS FROM NOTIFICATIONS
+================================== */
+
+if (window.location.hash === "#requests") {
+    const requestsTab =
+        document.querySelector("#requests-tab");
+
+    if (requestsTab) {
+        selectTab(requestsTab);
+    }
+}
 
 /* ==================================
    SUPABASE AND ELEMENTS

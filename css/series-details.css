@@ -17,16 +17,101 @@
     margin-bottom: 24px;
 }
 
+.series-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
 #details-title {
-    margin: 0 0 14px;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
     font-size: 16px;
     line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.series-menu {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.series-menu-button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.series-menu-button img {
+    display: block;
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
+.series-menu-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.series-menu-options {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 10;
+    width: max-content;
+    max-width: min(260px, 80vw);
+    padding: 6px;
+    border: 1px solid var(--secondary-color);
+    border-radius: 12px;
+    background-color: var(--fields);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+.remove-series-option {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--placeholder);
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.remove-series-option:hover {
+    background-color: var(--primary-color);
+}
+
+.remove-series-option:disabled {
+    opacity: 0.5;
+    cursor: wait;
 }
 
 .series-summary {
     display: flex;
     align-items: flex-start;
     gap: 14px;
+}
+
+.series-counts {
+    flex: 1;
+    min-width: 0;
+}
+
+.series-progress {
+    width: 100%;
 }
 
 #details-poster {
@@ -70,9 +155,18 @@
 
 .selected-episode {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
-    margin-bottom: 14px;
+    margin-bottom: 20px;
+}
+
+.episode-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
 }
 
 #episode-still {
@@ -92,10 +186,9 @@
 
 .watch-row {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     gap: 10px;
-    margin-bottom: 8px;
+    margin: 0;
 }
 
 .watch-label {
@@ -123,7 +216,7 @@
     display: block;
     width: 100%;
     height: 6px;
-    margin-bottom: 24px;
+    margin: 6px 0 0;
     accent-color: var(--secondary-color);
 }
 
@@ -196,24 +289,34 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-
     padding: 65px 0 30px;
     text-align: center;
 }
 
-.comments-empty span {
-    font-size: 44px;
+.comments-empty-image {
+    display: block;
+    width: 180px;
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
 }
 
-.comments-empty p {
-    margin: 15px 0 5px;
-    color: var(--secondary-color);
+#comments-empty-message {
+    margin: 0;
+    color: var(--placeholder);
     font-size: 12px;
 }
 
-.comments-empty small {
-    color: var(--placeholder);
-    font-size: 11px;
+.comments-empty.is-empty #comments-empty-message {
+    display: none;
+}
+
+.comments-empty:not(.is-empty) .comments-empty-image {
+    display: none;
+}
+
+.comments-empty[hidden] {
+    display: none;
 }
 
 #details-feedback,

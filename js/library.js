@@ -78,9 +78,13 @@ const SERIES_API_URL =
    SERIES DETAILS AND PROGRESS
 ================================== */
 
-async function loadSeriesDetails(show, detailsElement) {
+async function loadSeriesDetails(
+    show,
+    detailsElement,
+    progressElement,
+    titleElement
+) {
     try {
-        // Get series details from TMDB
         const response = await fetch(
             `${SERIES_API_URL}/${show.tmdb_id}`
         );
@@ -93,6 +97,11 @@ async function loadSeriesDetails(show, detailsElement) {
 
         const seasons = data.totalSeasons;
         const episodes = data.totalEpisodes;
+        const year = data.firstAirDate?.slice(0, 4);
+
+        titleElement.textContent = year
+            ? `${show.title} (${year})`
+            : show.title;
 
         if (
             !Number.isInteger(seasons) ||
@@ -101,7 +110,6 @@ async function loadSeriesDetails(show, detailsElement) {
             throw new Error("Detalhes inválidos.");
         }
 
-        // Count watched episodes in Supabase
         const { count, error } = await libraryClient
             .from("watched_episodes")
             .select("*", {
@@ -118,19 +126,21 @@ async function loadSeriesDetails(show, detailsElement) {
         const seasonLabel =
             seasons === 1 ? "temporada" : "temporadas";
 
-        const episodeLabel =
-            episodes === 1 ? "episódio" : "episódios";
-
         detailsElement.textContent =
             `${seasons} ${seasonLabel} · ` +
-            `${episodes} ${episodeLabel} · ` +
-            `${watched}/${episodes} assistidos`;
+            `${watched}/${episodes} episódios`;
+
+        progressElement.max = Math.max(episodes, 1);
+        progressElement.value = Math.min(watched, episodes);
 
     } catch (error) {
         console.error("Error loading series details:", error);
 
         detailsElement.textContent =
             "Detalhes ou progresso indisponíveis";
+
+        progressElement.max = 1;
+        progressElement.value = 0;
     }
 }
 
@@ -229,6 +239,16 @@ function renderSeries(list, shows, emptyMessage) {
         details.className = "series-detail";
         details.textContent = "Carregando detalhes...";
 
+
+        const progressBar = document.createElement("progress");
+        progressBar.className = "series-progress-bar";
+        progressBar.max = 1;
+        progressBar.value = 0;
+        progressBar.setAttribute(
+            "aria-label",
+            `Progresso de ${show.title}`
+        );
+
         /* EPISODES LINK */
 
         const detailsLink = document.createElement("a");
@@ -241,32 +261,22 @@ function renderSeries(list, shows, emptyMessage) {
 
         detailsLink.textContent = "Ver episódios";
 
-        /* REMOVE BUTTON */
-
-        const removeButton = document.createElement("button");
-
-        removeButton.type = "button";
-        removeButton.className = "series-remove-button";
-        removeButton.textContent = "Remover";
-
-        removeButton.addEventListener("click", () => {
-            removeSeries(show, removeButton);
-        });
-
+        
         const actions = document.createElement("div");
         actions.className = "series-actions";
 
-        actions.append(detailsLink, removeButton);
+        actions.appendChild(detailsLink);
 
-        info.append(title, details, actions);
-        card.appendChild(info);
 
-        item.appendChild(card);
-        list.appendChild(item);
+                info.append(title, details, progressBar, actions);
+                card.appendChild(info);
 
-        loadSeriesDetails(show, details);
-    });
-}
+                item.appendChild(card);
+                list.appendChild(item);
+
+                loadSeriesDetails(show, details, progressBar, title);
+            });
+        }
 
 /* ==================================
    RENDER LIBRARY

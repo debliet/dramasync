@@ -40,6 +40,12 @@ const commentForm = document.querySelector("#comment-form");
 const commentInput = document.querySelector("#comment-input");
 const commentsList = document.querySelector("#comments-list");
 const commentsEmpty = document.querySelector("#comments-empty");
+const commentsEmptyMessage = document.querySelector("#comments-empty-message");
+
+
+const seriesMenuButton = document.querySelector("#series-menu-button");
+const seriesMenuOptions = document.querySelector("#series-menu-options");
+const removeSeriesButton = document.querySelector("#remove-series-button");
 
 /* ==================================
    STATE
@@ -53,12 +59,39 @@ let currentEpisodes = [];
 let watchedEpisodes = new Set();
 let commentsRequestId = 0;
 
+let currentLibraryItem = null;
+
 /* ==================================
    EPISODE PROGRESS
 ================================== */
 
 function getEpisodeKey(season, episode) {
     return `${season}:${episode}`;
+}
+
+function getLastWatchedEpisode() {
+    const episodes = [...watchedEpisodes]
+        .map((key) => {
+            const [season, episode] = key
+                .split(":")
+                .map(Number);
+
+            return { season, episode };
+        })
+        .filter(({ season, episode }) =>
+            season > 0 && episode > 0
+        );
+
+    if (episodes.length === 0) {
+        return null;
+    }
+
+    episodes.sort((a, b) =>
+        b.season - a.season ||
+        b.episode - a.episode
+    );
+
+    return episodes[0];
 }
 
 function updateProgress() {
@@ -69,6 +102,27 @@ function updateProgress() {
 
     progressBar.max = Math.max(totalEpisodes, 1);
     progressBar.value = Math.min(watched, totalEpisodes);
+}
+
+/* ==================================
+   UPDATE SERIES STATUS
+================================== */
+
+async function updateSeriesStatus() {
+    if (!totalEpisodes || !currentUserId) return;
+
+    const status =
+        watchedEpisodes.size >= totalEpisodes
+            ? "completed"
+            : "watching";
+
+    const { error } = await detailsClient
+        .from("library_items")
+        .update({ status })
+        .eq("user_id", currentUserId)
+        .eq("tmdb_id", seriesId);
+
+    if (error) throw error;
 }
 
 async function loadWatchedEpisodes() {
@@ -138,6 +192,9 @@ watchedCheckbox.addEventListener("change", async () => {
         }
 
         updateProgress();
+
+        await updateSeriesStatus();
+
         episodesFeedback.textContent = "";
         loadComments();
 
@@ -164,8 +221,12 @@ function renderComments(comments, authorNames = new Map()) {
     commentsList.replaceChildren();
 
     commentsEmpty.hidden = comments.length > 0;
-    commentsEmpty.textContent =
-        "Nenhum comentário disponível neste episódio.";
+    commentsEmpty.classList.toggle(
+        "is-empty",
+        comments.length === 0
+    );
+
+    commentsEmptyMessage.textContent = "";
 
     comments.forEach((comment) => {
         const item = document.createElement("li");
@@ -199,8 +260,8 @@ async function loadComments() {
     }
 
     commentsEmpty.hidden = false;
-    commentsEmpty.textContent =
-        "Carregando comentários...";
+    commentsEmpty.classList.remove("is-empty");
+    commentsEmptyMessage.textContent = "Carregando comentários...";
 
     try {
         // RLS decides which comments this user can read
@@ -260,7 +321,8 @@ async function loadComments() {
 
         if (requestId === commentsRequestId) {
             commentsEmpty.hidden = false;
-            commentsEmpty.textContent =
+            commentsEmpty.classList.remove("is-empty");
+            commentsEmptyMessage.textContent =
                 "Não foi possível carregar os comentários.";
         }
     }
@@ -376,7 +438,7 @@ episodeSelect.addEventListener(
    SEASONS
 ================================== */
 
-async function loadSeason(season) {
+async function loadSeason(season, selectedEpisode = null) {
     currentSeason = season;
     currentEpisodes = [];
 
@@ -421,8 +483,20 @@ async function loadSeason(season) {
 
         episodesFeedback.textContent = "";
 
+        
         if (currentEpisodes.length > 0) {
             episodeSelect.disabled = false;
+
+            if (selectedEpisode !== null) {
+                const episodeExists = currentEpisodes.some(
+                    (episode) => episode.number === selectedEpisode
+                );
+
+                if (episodeExists) {
+                    episodeSelect.value = String(selectedEpisode);
+                }
+            }
+
             renderSelectedEpisode();
         } else {
             episodesFeedback.textContent =
@@ -442,6 +516,90 @@ async function loadSeason(season) {
 
 seasonSelect.addEventListener("change", () => {
     loadSeason(Number(seasonSelect.value));
+});
+
+/* ==================================
+   SERIES OPTIONS MENU
+================================== */
+
+function closeSeriesMenu() {
+    seriesMenuOptions.hidden = true;
+
+    seriesMenuButton.setAttribute(
+        "aria-expanded",
+        "false"
+    );
+}
+
+seriesMenuButton.addEventListener("click", () => {
+    const shouldOpen = seriesMenuOptions.hidden;
+
+    seriesMenuOptions.hidden = !shouldOpen;
+
+    seriesMenuButton.setAttribute(
+        "aria-expanded",
+        String(shouldOpen)
+    );
+});
+
+document.addEventListener("click", (event) => {
+    if (!event.target.closest(".series-menu")) {
+        closeSeriesMenu();
+    }
+});
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        closeSeriesMenu();
+        seriesMenuButton.focus();
+    }
+});
+
+/* ==================================
+   REMOVE SERIES
+================================== */
+
+removeSeriesButton.addEventListener("click", async () => {
+    if (!currentLibraryItem || !currentUserId) return;
+
+    const confirmed = window.confirm(
+        `Remover "${currentLibraryItem.title}" da sua biblioteca?`
+    );
+
+    if (!confirmed) return;
+
+    removeSeriesButton.disabled = true;
+    removeSeriesButton.textContent = "Removendo...";
+
+    try {
+        const { data, error } = await detailsClient
+            .from("library_items")
+            .delete()
+            .eq("id", currentLibraryItem.id)
+            .eq("user_id", currentUserId)
+            .select("id");
+
+        if (error) throw error;
+
+        if (!data?.length) {
+            throw new Error(
+                "A série não foi removida."
+            );
+        }
+
+        window.location.replace("library.html");
+
+    } catch (error) {
+        console.error("Remove series error:", error);
+
+        removeSeriesButton.disabled = false;
+        removeSeriesButton.textContent =
+            "Remover série da minha lista";
+
+        window.alert(
+            "Não foi possível remover a série."
+        );
+    }
 });
 
 /* ==================================
@@ -495,6 +653,9 @@ async function loadSeries() {
             return;
         }
 
+        currentLibraryItem = show;
+        seriesMenuButton.disabled = false;
+
         // Load series details from TMDB
         const response = await fetch(
             `${API_URL}/${seriesId}`
@@ -516,7 +677,15 @@ async function loadSeries() {
             0
         );
 
-        title.textContent = show.title;
+        
+        const firstAirDate =
+            data.firstAirDate || data.first_air_date;
+
+        const year = firstAirDate?.slice(0, 4);
+
+        title.textContent = year
+            ? `${show.title} (${year})`
+            : show.title;
 
         detailsSeasons.textContent =
             `${seasons.length} ${
@@ -549,8 +718,7 @@ async function loadSeries() {
             const option = document.createElement("option");
 
             option.value = season.number;
-            option.textContent =
-                season.name || `Temporada ${season.number}`;
+            option.textContent = `Temporada ${season.number}`;
 
             seasonSelect.appendChild(option);
         });
@@ -558,8 +726,25 @@ async function loadSeries() {
         feedback.textContent = "";
         content.hidden = false;
 
+        
         if (seasons.length > 0) {
-            await loadSeason(seasons[0].number);
+            const lastWatched = getLastWatchedEpisode();
+
+            const validSeason = lastWatched &&
+                seasons.some(
+                    (season) => season.number === lastWatched.season
+                );
+
+            const initialSeason = validSeason
+                ? lastWatched.season
+                : seasons[0].number;
+
+            seasonSelect.value = String(initialSeason);
+
+            await loadSeason(
+                initialSeason,
+                validSeason ? lastWatched.episode : null
+            );
         } else {
             episodesFeedback.textContent =
                 "Nenhuma temporada disponível.";
